@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
-import { runScenario } from "../../test-utils.js";
 import { pipe, react, scan } from "../../../src/index.js";
+import { setupScenario } from "../../test-utils/index.js";
 
 describe('Scenario: Github Search', () => {
   type State = {
@@ -48,32 +48,34 @@ describe('Scenario: Github Search', () => {
     })
   );
 
+  const { runScenario, observe, next, dispatch, dispose } = setupScenario(system);
+
   it('should search repositories with feedback loop and cancellation', async () => {
-    await runScenario(system, {
+    await runScenario({
       10: [
-        ['observe'],
-        ['next', { query: '', status: 'idle', results: [] }],
+        observe(),
+        next({ query: '', status: 'idle', results: [] }),
       ],
       20: [
-        ['dispatch', { type: 'input', query: 'react' }],
-        ['next', { query: 'react', status: 'loading', results: [] }],
+        dispatch({ type: 'input', query: 'react' }),
+        next({ query: 'react', status: 'loading', results: [] }),
       ],
       40: [
-        ['next', { query: 'react', status: 'success', results: ['react-repo'] }],
+        next({ query: 'react', status: 'success', results: ['react-repo'] }),
       ],
       50: [
-        ['dispatch', { type: 'input', query: 'vue' }],
-        ['next', { query: 'vue', status: 'loading', results: [] }],
+        dispatch({ type: 'input', query: 'vue' }),
+        next({ query: 'vue', status: 'loading', results: [] }),
       ],
       60: [
-        ['dispatch', { type: 'input', query: 'systo' }],
-        ['next', { query: 'systo', status: 'loading', results: [] }],
+        dispatch({ type: 'input', query: 'systo' }),
+        next({ query: 'systo', status: 'loading', results: [] }),
       ],
       80: [
-        ['next', { query: 'systo', status: 'success', results: ['systo-repo'] }],
+        next({ query: 'systo', status: 'success', results: ['systo-repo'] }),
       ],
       90: [
-        ['dispose'],
+        dispose(),
       ],
     });
   });
