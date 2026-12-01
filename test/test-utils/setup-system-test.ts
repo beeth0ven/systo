@@ -1,4 +1,5 @@
 import { createSystemEvents } from "./events.js";
+import { runSystemTest } from "./tester.js";
 import { SystemFactory, TestTimeline } from "./types.js";
 
 type SystemEventsKit<SourceState, SourceEvent, State, Event> = ReturnType<
@@ -30,8 +31,19 @@ function setupSystemTest<SourceState, SourceEvent, State = SourceState, Event = 
 ) {
   return {
     ...createSystemEvents<SourceState, SourceEvent, State, Event>(),
-    runSystemTest: async () => {
-      throw new Error(`Not implemented with ${systemFactory}`);
+    runSystemTest: (
+      arg1:
+        | TestTimeline<SourceState, SourceEvent, State, Event>
+        | SystemFactory<SourceState, SourceEvent, State, Event>,
+      arg2?: TestTimeline<SourceState, SourceEvent, State, Event>,
+    ): Promise<void> => {
+      if (typeof arg1 === 'function') {
+        return runSystemTest({ systemFactory: arg1, timeline: arg2! });
+      }
+      if (!systemFactory) {
+        throw new Error('systemFactory must be provided to setupSystemTest or runSystemTest.');
+      }
+      return runSystemTest({ systemFactory, timeline: arg1 });
     },
   };
 }
