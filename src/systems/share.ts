@@ -112,7 +112,15 @@ class ShareStore<State, Event>
       source = new SharedSourceStore(this._config, { next: () => {} });
       this._source = source;
       this._observation = source.observe(this);
-      source.init();
+      try {
+        source.init();
+      } catch (error) {
+        this._observation?.dispose();
+        this._observation = undefined;
+        this._source = undefined;
+        source.dispose();
+        throw error;
+      }
     } else {
       this._observation = source.observe(this);
     }
