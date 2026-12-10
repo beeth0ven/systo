@@ -58,8 +58,8 @@ class SharedSourceStore<State, Event>
   protected _onNext(sourceState: State): void {
     this._latestState = sourceState;
     this._hasState = true;
+    const observers = [...this._observers];
     TurnScheduler.scheduleEmit(this, () => {
-      const observers = [...this._observers];
       for (const observer of observers) {
         if (this._observers.has(observer)) {
           observer.next(sourceState);
@@ -110,10 +110,20 @@ class ShareStore<State, Event>
     let source = this._source;
     if (!source) {
       source = new SharedSourceStore(this._config, { next: () => {} });
-      source.init();
       this._source = source;
+      this._observation = source.observe(this);
+      try {
+        source.init();
+      } catch (error) {
+        this._observation?.dispose();
+        this._observation = undefined;
+        this._source = undefined;
+        source.dispose();
+        throw error;
+      }
+    } else {
+      this._observation = source.observe(this);
     }
-    this._observation = source.observe(this);
   }
 
   next(state: State): void {

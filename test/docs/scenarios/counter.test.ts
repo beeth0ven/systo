@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
-import { runScenario } from "../../test-utils.js";
 import { scan } from "../../../src/index.js";
+import { setupScenario } from "../../test-utils/index.js";
 
 describe('Scenario: Counter', () => {
   type State = number;
@@ -20,29 +20,31 @@ describe('Scenario: Counter', () => {
     },
   });
 
+  const { runScenario, observe, next, dispatch, dispose } = setupScenario(system);
+
   it('should test event dispatches and state update', async () => {
-    await runScenario(system, {
+    await runScenario({
       10: [
-        ['observe'],
-        ['next', 0],
+        observe(),
+        next(0),
       ],
       20: [
-        ['dispatch', 'increment'],
-        ['next', 1],
+        dispatch('increment'),
+        next(1),
       ],
       30: [
-        ['dispatch', 'increment'],
-        ['next', 2],
+        dispatch('increment'),
+        next(2),
       ],
       40: [
-        ['dispatch', 'decrement'],
-        ['next', 1],
+        dispatch('decrement'),
+        next(1),
       ],
       50: [
-        ['dispose'],
+        dispose(),
       ],
       60: [
-        ['dispatch', 'increment'],
+        dispatch('increment'),
         // Ignore after disposal
       ],
     });

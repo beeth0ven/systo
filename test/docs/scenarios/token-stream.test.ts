@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import { pipe, scan, view } from "../../../src/index.js";
-import { runScenario } from "../../test-utils.js";
+import { setupScenario } from "../../test-utils/index.js";
 
 describe('Scenario: Token Stream', () => {
   type SourceState = {
@@ -60,28 +60,33 @@ describe('Scenario: Token Stream', () => {
       },
     }),
   );
+
+  const { runScenario, observe, next, dispatch, dispose } = setupScenario(system);
   
   it('should accumulate local state sequentially during batching and forward accumulated result', async () => {
-    await runScenario(system, {
+    await runScenario({
       10: [
-        ['observe'],
-        ['next', { savedMessages: [], buffer: '' }],
+        observe(),
+        next({ savedMessages: [], buffer: '' }),
       ],
       20: [
-        ['dispatch', { type: 'token', chunk: 'Hello' }],
-        ['next', { savedMessages: [], buffer: 'Hello' }],
+        dispatch({ type: 'token', chunk: 'Hello' }),
+        next({ savedMessages: [], buffer: 'Hello' }),
       ],
       30: [
-        ['dispatch', { type: 'token', chunk: ' World' }],
-        ['next', { savedMessages: [], buffer: 'Hello World' }],
+        dispatch({ type: 'token', chunk: ' World' }),
+        next({ savedMessages: [], buffer: 'Hello World' }),
       ],
       40: [
-        ['dispatch', [
+        dispatch([
           { type: 'token', chunk: '!' },
           { type: 'token', chunk: ' 🚀' },
           { type: 'submit' },
-        ]],
-        ['next', { savedMessages: ['Hello World! 🚀'], buffer: '' }],
+        ]),
+        next({ savedMessages: ['Hello World! 🚀'], buffer: '' }),
+      ],
+      50: [
+        dispose(),
       ],
     });
   });
