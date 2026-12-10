@@ -1,6 +1,22 @@
 # Changelog
 
 
+## v0.1.0-alpha.8
+
+[compare changes](https://github.com/beeth0ven/systo/compare/v0.1.0-alpha.7...v0.1.0-alpha.8)
+
+### 💅 Refactors
+
+- **test-utils:** Introduce typed test kits with named events and explicit source emissions ([#33](https://github.com/beeth0ven/systo/pull/33))
+
+### 🏡 Chore
+
+- **deps-dev:** Bump the dev-dependencies group across 1 directory with 6 updates ([#32](https://github.com/beeth0ven/systo/pull/32))
+
+### ❤️ Contributors
+
+- Beeth0ven ([@beeth0ven](https://github.com/beeth0ven))
+
 ## v0.1.0-alpha.7
 
 [compare changes](https://github.com/beeth0ven/systo/compare/v0.1.0-alpha.6...v0.1.0-alpha.7)
