@@ -1,12 +1,12 @@
 import { describe, it } from 'vitest';
 import { scan } from '../../src/index.js';
+import { reduceTape, TapeEvent, TapeState } from '../test-kit/index.js';
 import { setupScenario } from '../test-utils/index.js';
 
 describe('Scan', () => {
-
-  const system = scan<string, string>({
-    initialState: 'a', 
-    reduce: (state, event) => `${state}|${event}`,
+  const system = scan<TapeState, TapeEvent>({
+    initialState: 'a',
+    reduce: reduceTape,
   });
   const { runScenario, observe, next, dispatch, dispose } = setupScenario(system);
 
