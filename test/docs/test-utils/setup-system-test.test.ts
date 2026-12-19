@@ -1,15 +1,11 @@
 import { describe, it } from "vitest"
 import { on, pipe, react } from "../../../src/index.js";
+import { CounterEvent, CounterState } from "../../test-kit/index.js";
 import { setupSystemTest } from "../../test-utils/index.js";
 
 describe('test-utils: setupSystemTest', () => {
   it('should test an operator with mockSource lifecycle, dispatches, and synchronous source emissions (70% main story)', async () => {
-    type SourceState = number;
-    type SourceEvent = 'inc' | 'dec';
-    type State = SourceState;
-    type Event = SourceEvent;
-
-    const { runSystemTest, observe, next, dispatch, dispose, log, source } = setupSystemTest<SourceState, SourceEvent, State, Event>(
+    const { runSystemTest, observe, next, dispatch, dispose, log, source } = setupSystemTest<CounterState, CounterEvent>(
       (mockSource, log) => pipe(
         mockSource,
         on({
@@ -66,37 +62,40 @@ describe('test-utils: setupSystemTest', () => {
     });
   });
   it('should support deferred systemFactory, same-timestamp multi-dispatch emissions, async effect responses, and getStore (20% advanced story)', async () => {
-    type State = { query: string | null };
-    type Event = 'ping' | 'fetched';
+    // TODO: showcase distinct State/Event once a simple transforming operator (e.g. map) exists
+    type SourceState = CounterState;
+    type SourceEvent = CounterEvent;
+    type State = SourceState;
+    type Event = SourceEvent;
 
     // Overload 2: bind types once, pass `systemFactory` per `runSystemTest` call
-    const { runSystemTest, observe, next, dispatch, log, source } = setupSystemTest<State, Event>();
+    const { runSystemTest, observe, next, dispatch, log, source } = setupSystemTest<SourceState, SourceEvent, State, Event>();
 
     await runSystemTest(
       (mockSource, log, getStore) => pipe(
         mockSource,
         react({
-          request: (state) => state.query,
-          effect: (query, dispatch) => {
-            log(`effect:start:${query}`);
+          request: (count) => count,
+          effect: (count, dispatch) => {
+            log(`effect:start:${count}`);
             let dispose: (() => void) | null = null; 
-            switch (query) {
-              case 'fetch': {
+            switch (count) {
+              case 1: {
                 const timer = setTimeout(() => {
-                  log('fetch:complete');
-                  dispatch('fetched');
+                  log('auto:inc');
+                  dispatch('inc');
                 }, 20);
                 dispose = () => clearTimeout(timer);
                 break;
               }
-              case 'cancel_sync':
+              case 2:
                 getStore()?.dispose();
                 break;
               default:
                 break;
             }
             return () => {
-              log(`effect:teardown:${query}`);
+              log(`effect:teardown:${count}`);
               dispose?.();
             };
           },
@@ -105,37 +104,34 @@ describe('test-utils: setupSystemTest', () => {
       {
         10: [
           observe(),
-          source.observe({ emit: { query: 'init' }}),
-          log('effect:start:init'),
-          next({ query: 'init' }),
+          source.observe({ emit: 0 }),
+          log('effect:start:0'),
+          next(0),
         ],
         20: [
-          dispatch('ping'),
-          source.dispatch('ping'),
-          dispatch('ping'),
-          source.dispatch('ping', { emit: { query: 'fetch' }}),
-          log('effect:teardown:init'),
-          log('effect:start:fetch'),
-          next({ query: 'fetch' }),
+          dispatch('inc'),
+          source.dispatch('inc'),
+          dispatch('inc'),
+          source.dispatch('inc', { emit: 1 }),
+          log('effect:teardown:0'),
+          log('effect:start:1'),
+          next(1),
         ],
         40: [
-          log('fetch:complete'),
-          source.dispatch('fetched', { emit: { query: 'cancel_sync' }}),
-          log('effect:teardown:fetch'),
-          log('effect:start:cancel_sync'),
+          log('auto:inc'),
+          source.dispatch('inc', { emit: 2 }),
+          log('effect:teardown:1'),
+          log('effect:start:2'),
           source.dispose(),
-          log('effect:teardown:cancel_sync'),
+          log('effect:teardown:2'),
         ],
         50: [
-          source.next({ query: 'ignored' }),
+          source.next(3),
         ],
       },
     );
   });
   it('should support multiple upstream and downstream connections with *2 and source.*2 (multi-connection story)', async () => {
-    type State = number;
-    type Event = 'inc';
-
     const {
       runSystemTest,
       observe,
@@ -147,7 +143,7 @@ describe('test-utils: setupSystemTest', () => {
       dispose,
       dispose2,
       source,
-    } = setupSystemTest<State, Event>((mockSource) => pipe(mockSource, on({})));
+    } = setupSystemTest<CounterState, CounterEvent>((mockSource) => pipe(mockSource, on({})));
 
     await runSystemTest({
       10: [
