@@ -5,16 +5,16 @@ import { setupScenario } from "../../test-utils/index.js";
 describe('Scenario: Counter', () => {
   type State = number;
   type Event = 
-    | 'increment'
-    | 'decrement';
+    | 'inc'
+    | 'dec';
 
   const system = scan<State, Event>({
     initialState: 0,
     reduce: (state, event) => {
       switch (event) {
-        case 'increment':
+        case 'inc':
           return state + 1;
-        case 'decrement':
+        case 'dec':
           return state - 1;
       }
     },
@@ -29,22 +29,22 @@ describe('Scenario: Counter', () => {
         next(0),
       ],
       20: [
-        dispatch('increment'),
+        dispatch('inc'),
         next(1),
       ],
       30: [
-        dispatch('increment'),
+        dispatch('inc'),
         next(2),
       ],
       40: [
-        dispatch('decrement'),
+        dispatch('dec'),
         next(1),
       ],
       50: [
         dispose(),
       ],
       60: [
-        dispatch('increment'),
+        dispatch('inc'),
         // Ignore after disposal
       ],
     });
