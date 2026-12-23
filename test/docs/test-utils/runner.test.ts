@@ -1,17 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { on, pipe, scan } from "../../../src/index.js";
+import { on, pipe } from "../../../src/index.js";
+import { CounterState, CounterEvent, createCounterSystem } from "../../test-kit/index.js";
 import { Log, Output, OutputTimeline, setupScenario, setupSystemTest } from "../../test-utils/index.js";
-
-type CounterState = number;
-type CounterEvent = 'inc';
 
 describe('Executable Docs Runner (Rosetta Stone)', () => {
   it('setupScenario is equivalent to imperative System.observe / Store.dispatch / Store.dispose', async () => {
     const createCounter = (log: Log) => pipe(
-      scan<CounterState, CounterEvent>({
-        initialState: 0,
-        reduce: (state, _event) => state + 1,
-      }),
+      createCounterSystem(),
       on({
         init: () => log('init'),
         dispose: () => log('dispose'),

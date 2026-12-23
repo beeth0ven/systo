@@ -1,19 +1,19 @@
 import { describe, it } from 'vitest';
 import { on, pipe } from '../../src/index.js';
-import { setupSystemTest } from '../test-utils/index.js';
+import { setupTapeTest } from '../test-kit/index.js';
 
 describe('On', () => {
-  
-  const { runSystemTest, observe, next, dispatch, dispose, log, source } = setupSystemTest<string, string>(
-    (mockSource, log) => pipe(
-      mockSource,
-      on({
-        init: () => log('init'),
-        next: (state) => log(`next: ${state}`),
-        dispatch: (event) => log(`dispatch: ${event}`),
-        dispose: () => log('dispose'),
-      }),
-    ),
+  const { runSystemTest, observe, next, dispatch, dispose, log, source } = setupTapeTest(
+    (mockSource, log) =>
+      pipe(
+        mockSource,
+        on({
+          init: () => log('init'),
+          next: (state) => log(`next: ${state}`),
+          dispatch: (event) => log(`dispatch: ${event}`),
+          dispose: () => log('dispose'),
+        }),
+      ),
   );
 
   it('should call init, next, dispatch, and dispose callbacks', async () => {

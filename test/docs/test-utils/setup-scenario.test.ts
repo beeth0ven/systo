@@ -1,25 +1,13 @@
 import { describe, it } from "vitest";
-import { pipe, react, scan } from "../../../src/index.js";
+import { pipe, react } from "../../../src/index.js";
+import { CounterState, CounterEvent, createCounterSystem } from "../../test-kit/index.js";
 import { setupScenario } from "../../test-utils/index.js";
 
 describe('test-utils: setupScenario', () => {
   it('should test system lifecycle, single and batch event dispatches, and disposal (70% main story)', async () => {
-    type State = number;
-    type Event = 'inc' | 'dec';
+    const system = createCounterSystem();
 
-    const system = scan<State, Event>({
-      initialState: 0,
-      reduce: (state, event) => {
-        switch (event) {
-          case 'inc':
-            return state + 1;
-          case 'dec':
-            return state - 1;
-        }
-      },
-    });
-
-    // Automatically infers <State, Event> from `system`
+    // Automatically infers <CounterState, CounterEvent> from `system`
     const { runScenario, observe, next, dispatch, dispose } = setupScenario(system);
 
     await runScenario({
@@ -45,22 +33,16 @@ describe('test-utils: setupScenario', () => {
     });
   });
   it('should support factory mode with log and getStore for lifecycle tracing and synchronous self-disposal (20% advanced story)', async () => {
-    type State = { task: string };
-    type Event = { type: 'set'; task: string };
-
-    const { runScenario, observe, next, dispatch, log } = setupScenario<State, Event>((log, getStore) => pipe(
-      scan<State, Event>({
-        initialState: { task: 'init' },
-        reduce: (_state, event) => ({ task: event.task }),
-      }),
+    const { runScenario, observe, next, dispatch, log } = setupScenario<CounterState, CounterEvent>((log, getStore) => pipe(
+      createCounterSystem(),
       react({
-        request: (state) => state.task,
-        effect: (task) => {
-          log(`effect:start:${task}`);
-          if (task === 'stop') {
+        request: (count) => count,
+        effect: (count) => {
+          log(`effect:start:${count}`);
+          if (count === 1) {
             getStore()?.dispose();
           }
-          return () => log(`effect:teardown:${task}`);
+          return () => log(`effect:teardown:${count}`);
         }
       }),
     ));
@@ -68,28 +50,22 @@ describe('test-utils: setupScenario', () => {
     await runScenario({
       10: [
         observe(),
-        log('effect:start:init'),
-        next({ task: 'init' }),
+        log('effect:start:0'),
+        next(0),
       ],
       20: [
-        dispatch({ type: 'set', task: 'stop' }),
-        log('effect:teardown:init'),
-        log('effect:start:stop'),
-        log('effect:teardown:stop'),
+        dispatch('inc'),
+        log('effect:teardown:0'),
+        log('effect:start:1'),
+        log('effect:teardown:1'),
       ],
       30: [
-        dispatch({ type: 'set', task: 'after' }),
+        dispatch('inc'),
       ],
     });
   });
   it('should support multiple downstream observers with observe2, dispatch2, dispose2, and next2 (multi-connection story)', async () => {
-    type State = number;
-    type Event = 'inc';
-
-    const system = scan<State, Event>({
-      initialState: 0,
-      reduce: (state, _event) => state + 1,
-    });
+    const system = createCounterSystem();
 
     const {
       runScenario,

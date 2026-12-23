@@ -1,9 +1,8 @@
-import { describe, it } from "vitest";
-import { pipe, share } from "../../src/index.js";
-import { setupSystemTest } from "../test-utils/index.js";
+import { describe, it } from 'vitest';
+import { pipe, share } from '../../src/index.js';
+import { setupTapeTest } from '../test-kit/index.js';
 
 describe('Share', () => {
-
   const {
     runSystemTest,
     observe,
@@ -15,9 +14,7 @@ describe('Share', () => {
     dispose,
     dispose2,
     source,
-  } = setupSystemTest<string, string>(
-    (mockSource) => pipe(mockSource, share())
-  );
+  } = setupTapeTest((mockSource) => pipe(mockSource, share()));
 
   it('should act as a standard 1:1 pipeline for single current store', async () => {
     await runSystemTest({
